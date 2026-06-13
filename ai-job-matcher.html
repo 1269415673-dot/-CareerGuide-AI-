@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI求职智能匹配 · 智聘</title>
+<style>
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --border: #e2e5ea;
+  --text: #1a1d23;
+  --text-secondary: #6b7280;
+  --primary: #2563eb;
+  --primary-light: #dbeafe;
+  --success: #16a34a;
+  --success-light: #dcfce7;
+  --warning: #ea580c;
+  --warning-light: #fff7ed;
+  --danger: #dc2626;
+  --danger-light: #fef2f2;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+}
+* { box-sizing:border-box; margin:0; padding:0 }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; background:var(--bg); color:var(--text); line-height:1.6; min-height:100vh }
+.app-header { background:var(--surface); border-bottom:1px solid var(--border); padding:0 24px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10 }
+.app-header .logo { font-size:18px; font-weight:700; color:var(--primary); display:flex; align-items:center; gap:8px }
+.app-header .logo svg { width:24px; height:24px }
+.app-header nav { display:flex; gap:4px }
+.app-header nav button { padding:8px 16px; border:none; background:none; font-size:14px; color:var(--text-secondary); cursor:pointer; border-radius:6px; transition:all .15s }
+.app-header nav button:hover { background:#f3f4f6; color:var(--text) }
+.app-header nav button.active { background:var(--primary-light); color:var(--primary); font-weight:600 }
+.container { max-width:1200px; margin:0 auto; padding:24px }
+.tab-content { display:none }
+.tab-content.active { display:block }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:24px; margin-bottom:20px }
+.card-header { font-size:16px; font-weight:600; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border) }
+.form-group { margin-bottom:16px }
+.form-group label { display:block; font-size:13px; font-weight:600; color:var(--text-secondary); margin-bottom:6px }
+.form-group input, .form-group select, .form-group textarea { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:6px; font-size:14px; font-family:inherit; transition:border-color .15s }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.1) }
+.form-group textarea { resize:vertical; min-height:80px }
+.form-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px }
+.tags-input { display:flex; flex-wrap:wrap; gap:6px; padding:8px; border:1px solid var(--border); border-radius:6px; min-height:42px; align-items:center; cursor:text }
+.tags-input:focus-within { border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.1) }
+.tags-input .tag { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; background:var(--primary-light); color:var(--primary); border-radius:20px; font-size:12px; font-weight:500 }
+.tags-input .tag .remove { cursor:pointer; font-size:16px; line-height:1; opacity:.6 }
+.tags-input .tag .remove:hover { opacity:1 }
+.tags-input input { border:none; outline:none; flex:1; min-width:80px; font-size:14px; padding:4px }
+.btn { padding:10px 20px; border:none; border-radius:6px; font-size:14px; font-weight:600; cursor:pointer; transition:all .15s; font-family:inherit }
+.btn-primary { background:var(--primary); color:#fff }
+.btn-primary:hover { background:#1d4ed8 }
+.btn-outline { background:none; border:1px solid var(--border); color:var(--text) }
+.btn-outline:hover { background:#f3f4f6 }
+.btn-success { background:var(--success); color:#fff }
+.btn-success:hover { background:#15803d }
+.btn-lg { padding:14px 28px; font-size:16px }
+.btn:disabled { opacity:.5; cursor:not-allowed }
+.job-list { display:grid; gap:12px }
+.job-card { border:1px solid var(--border); border-radius:var(--radius); padding:16px; background:var(--surface); cursor:pointer; transition:all .15s; position:relative }
+.job-card:hover { border-color:var(--primary); box-shadow:0 2px 8px rgba(37,99,235,.1) }
+.job-card .job-title { font-size:15px; font-weight:600; margin-bottom:4px }
+.job-card .job-company { font-size:13px; color:var(--text-secondary); margin-bottom:8px }
+.job-card .job-meta { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; color:var(--text-secondary) }
+.job-card .job-meta span { padding:2px 8px; background:#f3f4f6; border-radius:4px }
+.job-card .match-badge { position:absolute; top:12px; right:12px; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:700 }
+.match-high { background:var(--success-light); color:var(--success) }
+.match-medium { background:var(--warning-light); color:var(--warning) }
+.match-low { background:var(--danger-light); color:var(--danger) }
+.filters { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px }
+.filters input, .filters select { padding:8px 12px; border:1px solid var(--border); border-radius:6px; font-size:14px; font-family:inherit }
+.filters input { flex:1; min-width:200px }
+.match-score-ring { width:80px; height:80px; position:relative }
+.match-score-ring svg { transform:rotate(-90deg) }
+.score-value { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700 }
+.gap-list { list-style:none }
+.gap-list li { padding:8px 0; border-bottom:1px solid var(--border); display:flex; align-items:flex-start; gap:8px; font-size:14px }
+.gap-list li .gap-icon { flex-shrink:0; width:20px; text-align:center }
+.insight-box { padding:14px; border-radius:6px; margin-bottom:12px; font-size:14px }
+.insight-box.tip { background:#eff6ff; border-left:4px solid var(--primary) }
+.insight-box.warn { background:var(--warning-light); border-left:4px solid var(--warning) }
+.insight-box.good { background:var(--success-light); border-left:4px solid var(--success) }
+.skill-bar { margin-bottom:10px }
+.skill-bar .skill-label { display:flex; justify-content:space-between; font-size:13px; margin-bottom:3px }
+.skill-bar .bar-track { height:6px; background:#e5e7eb; border-radius:3px; overflow:hidden }
+.skill-bar .bar-fill { height:100%; border-radius:3px; transition:width .5s ease }
+.bar-fill.high { background:var(--success) }
+.bar-fill.medium { background:#f59e0b }
+.bar-fill.low { background:var(--danger) }
+.empty-state { text-align:center; padding:60px 20px; color:var(--text-secondary) }
+.empty-state svg { width:64px; height:64px; margin-bottom:16px; opacity:.4 }
+.empty-state h3 { font-size:18px; margin-bottom:8px; color:var(--text) }
+.recommendation-card { border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:8px }
+.recommendation-card .rec-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px }
+.rec-score { font-size:28px; font-weight:700 }
+@media (max-width:768px) {
+  .container { padding:16px }
+  .form-row { grid-template-columns:1fr }
+  .app-header { padding:0 12px }
+  .app-header nav { display:none }
+  .app-header nav.mobile-show { display:flex; position:absolute; top:56px; left:0; right:0; background:var(--surface); border-bottom:1px solid var(--border); padding:8px; flex-direction:column }
+}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="3"/><path d="M12 12v8M8 20h8M6 4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg>
+    智聘 AI Job Matcher
+  </div>
+  <nav id="nav">
+    <button data-tab="profile" class="active">我的档案</button>
+    <button data-tab="jobs">岗位浏览</button>
+    <button data-tab="match">智能匹配</button>
+    <button data-tab="optimize">简历优化</button>
+  </nav>
+</header>
+
+<main class="container">
+  <!-- Tab: Profile -->
+  <section id="tab-profile" class="tab-content active">
+    <div class="card">
+      <div class="card-header">个人信息</div>
+      <div class="form-row">
+        <div class="form-group"><label>姓名</label><input type="text" id="name" placeholder="请输入姓名"></div>
+        <div class="form-group"><label>学历</label><select id="education"><option value="">请选择</option><option value="college">大专</option><option value="bachelor">本科</option><option value="master">硕士</option><option value="phd">博士</option></select></div>
+        <div class="form-group"><label>毕业院校</label><input type="text" id="school" placeholder="如：北京大学"></div>
+        <div class="form-group"><label>专业</label><input type="text" id="major" placeholder="如：计算机科学与技术"></div>
+        <div class="form-group"><label>毕业年份</label><input type="text" id="gradYear" placeholder="如：2025"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">技能标签</div>
+      <div class="form-group"><label>技术/专业技能（输入后按回车添加）</label>
+        <div class="tags-input" id="skillsInput"><input id="skillInput" placeholder="如：Python, React, 数据分析..."></div>
+      </div>
+      <div class="form-group"><label>语言能力</label>
+        <div class="tags-input" id="langInput"><input id="langInputField" placeholder="如：英语CET-6, 日语N2..."></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">求职意向</div>
+      <div class="form-row">
+        <div class="form-group"><label>期望职位</label><input type="text" id="desiredRole" placeholder="如：前端开发工程师"></div>
+        <div class="form-group"><label>期望行业</label><input type="text" id="desiredIndustry" placeholder="如：互联网/科技"></div>
+        <div class="form-group"><label>期望城市</label><input type="text" id="desiredCity" placeholder="如：北京"></div>
+        <div class="form-group"><label>期望薪资</label><select id="desiredSalary"><option value="">不限</option><option value="0">10K以下</option><option value="1">10K-20K</option><option value="2">20K-35K</option><option value="3">35K-50K</option><option value="4">50K以上</option></select></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">简历内容（粘贴文本）</div>
+      <div class="form-group"><textarea id="resumeText" rows="6" placeholder="粘贴您的简历文本内容，或简要描述您的实习/项目经历..."></textarea></div>
+    </div>
+    <button class="btn btn-primary btn-lg" onclick="saveProfile()">保存档案 & 开始匹配</button>
+    <span id="profileSaved" style="margin-left:12px;color:var(--success);display:none;font-size:14px">&#10003; 已保存</span>
+  </section>
+
+  <!-- Tab: Jobs -->
+  <section id="tab-jobs" class="tab-content">
+    <div class="card">
+      <div class="card-header">岗位搜索</div>
+      <div class="filters">
+        <input type="text" id="jobSearch" placeholder="搜索职位/公司/技能关键词..." oninput="filterJobs()">
+        <select id="jobIndustry" onchange="filterJobs()"><option value="">全部行业</option></select>
+        <select id="jobCity" onchange="filterJobs()"><option value="">全部城市</option></select>
+        <select id="jobLevel" onchange="filterJobs()"><option value="">全部级别</option><option value="校招">校招/实习</option><option value="初级">初级（0-2年）</option><option value="中级">中级（3-5年）</option><option value="高级">高级（5年+）</option></select>
+      </div>
+      <div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">共 <strong id="jobCount">0</strong> 个岗位</div>
+      <div class="job-list" id="jobList"></div>
+    </div>
+  </section>
+
+  <!-- Tab: Match -->
+  <section id="tab-match" class="tab-content">
+    <div id="matchEmpty" class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <h3>尚未匹配</h3>
+      <p>请先在「我的档案」中填写个人信息，然后点击下方按钮进行智能匹配</p>
+      <button class="btn btn-primary btn-lg" onclick="runMatch()" style="margin-top:16px">开始智能匹配</button>
+    </div>
+    <div id="matchResults" style="display:none">
+      <div id="matchOverview" style="margin-bottom:20px"></div>
+      <div class="card">
+        <div class="card-header">匹配结果排行</div>
+        <div id="matchRanking"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab: Optimize -->
+  <section id="tab-optimize" class="tab-content">
+    <div id="optimizeEmpty" class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      <h3>请先选择目标岗位</h3>
+      <p>在「智能匹配」中点击任一岗位的"查看优化建议"按钮</p>
+    </div>
+    <div id="optimizeContent" style="display:none">
+      <div id="optimizeHeader" class="card"></div>
+      <div id="skillGapSection" class="card"></div>
+      <div id="resumeTipsSection" class="card"></div>
+      <div id="keywordSection" class="card"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ── DATA ──────────────────────────────────────────
+const JOBS = [
+  {id:1,title:"前端开发工程师",company:"字节跳动",industry:"互联网",city:"北京",level:"校招",salary:"25K-40K",desc:"参与抖音Web端核心功能开发，技术栈React+TypeScript",skills:["JavaScript","React","TypeScript","CSS","HTML","Vue"],edu:"bachelor",tags:["大厂","16薪","房补"]},
+  {id:2,title:"后端开发工程师",company:"阿里巴巴",industry:"互联网",city:"杭州",level:"初级",salary:"20K-35K",desc:"负责淘宝核心交易链路开发，技术栈Java/Go",skills:["Java","Spring Boot","MySQL","Redis","微服务","Docker"],edu:"bachelor",tags:["大厂","股票"]},
+  {id:3,title:"算法工程师-NLP",company:"百度",industry:"人工智能",city:"北京",level:"中级",salary:"35K-60K",desc:"负责文心大模型相关NLP算法研发",skills:["Python","PyTorch","NLP","Transformer","深度学习","TensorFlow"],edu:"master",tags:["AI","前沿技术"]},
+  {id:4,title:"数据分析师",company:"腾讯",industry:"互联网",city:"深圳",level:"校招",salary:"20K-30K",desc:"腾讯游戏业务数据分析，支持运营决策",skills:["SQL","Python","Excel","Tableau","统计学","数据分析"],edu:"bachelor",tags:["大厂","游戏"]},
+  {id:5,title:"产品经理",company:"美团",industry:"互联网",city:"北京",level:"校招",salary:"22K-35K",desc:"负责美团外卖用户侧产品迭代",skills:["产品设计","数据分析","用户调研","PRD","Axure","项目管理"],edu:"bachelor",tags:["核心业务","成长快"]},
+  {id:6,title:"UX设计师",company:"小红书",industry:"互联网",city:"上海",level:"初级",salary:"18K-30K",desc:"负责小红书社区产品体验设计",skills:["Figma","用户研究","交互设计","UI设计","Sketch","设计系统"],edu:"bachelor",tags:["扁平","氛围好"]},
+  {id:7,title:"Java开发工程师",company:"华为",industry:"通信",city:"深圳",level:"初级",salary:"18K-30K",desc:"华为云基础架构研发",skills:["Java","Spring","Linux","Kubernetes","Docker","分布式"],edu:"bachelor",tags:["稳定","技术深"]},
+  {id:8,title:"测试开发工程师",company:"网易",industry:"互联网",city:"广州",level:"校招",salary:"18K-28K",desc:"网易游戏质量保障平台开发",skills:["Python","自动化测试","Selenium","Jenkins","Java","SQL"],edu:"bachelor",tags:["游戏","WLB"]},
+  {id:9,title:"AI产品经理",company:"商汤科技",industry:"人工智能",city:"上海",level:"中级",salary:"30K-50K",desc:"AI视觉产品商业化落地",skills:["产品设计","AI基础","计算机视觉","B端产品","商业分析"],edu:"master",tags:["AI","前景好"]},
+  {id:10,title:"全栈工程师",company:"滴滴",industry:"互联网",city:"北京",level:"中级",salary:"30K-50K",desc:"滴滴出行核心系统全栈开发",skills:["Node.js","React","Go","PostgreSQL","AWS","Kubernetes"],edu:"bachelor",tags:["技术广","核心业务"]},
+  {id:11,title:"大数据开发工程师",company:"快手",industry:"互联网",city:"北京",level:"初级",salary:"25K-40K",desc:"快手推荐系统数据管道开发",skills:["Spark","Hadoop","Scala","Java","Kafka","Hive"],edu:"bachelor",tags:["大数据","推荐系统"]},
+  {id:12,title:"iOS开发工程师",company:"Apple",industry:"科技硬件",city:"上海",level:"中级",salary:"35K-60K",desc:"Apple中国区应用开发",skills:["Swift","Objective-C","iOS","Xcode","UIKit","SwiftUI"],edu:"bachelor",tags:["外企","WLB","股票"]},
+  {id:13,title:"DevOps工程师",company:"小米",industry:"科技硬件",city:"北京",level:"初级",salary:"20K-35K",desc:"小米IoT平台运维自动化",skills:["Linux","Docker","Kubernetes","Terraform","Ansible","Prometheus"],edu:"bachelor",tags:["IoT","弹性"]},
+  {id:14,title:"技术文档工程师",company:"华为",industry:"通信",city:"深圳",level:"校招",salary:"15K-25K",desc:"华为云产品技术文档编写",skills:["技术写作","Markdown","API文档","DITA","英文","产品理解"],edu:"bachelor",tags:["稳定","双休"]},
+  {id:15,title:"安全工程师",company:"奇安信",industry:"网络安全",city:"北京",level:"初级",salary:"20K-35K",desc:"企业安全产品研发",skills:["渗透测试","Python","网络安全","OWASP","Linux","密码学"],edu:"bachelor",tags:["刚需","成长"]},
+  {id:16,title:"区块链开发工程师",company:"蚂蚁集团",industry:"金融科技",city:"杭州",level:"中级",salary:"30K-55K",desc:"蚂蚁链底层技术研发",skills:["Go","区块链","Solidity","共识算法","密码学","分布式"],edu:"master",tags:["Web3","金融"]},
+  {id:17,title:"数据分析师-金融",company:"京东科技",industry:"金融科技",city:"北京",level:"初级",salary:"18K-28K",desc:"京东金融风控数据分析",skills:["SQL","Python","R","风控建模","统计学","Excel"],edu:"bachelor",tags:["金融","数据驱动"]},
+  {id:18,title:"Android开发工程师",company:"OPPO",industry:"科技硬件",city:"深圳",level:"初级",salary:"18K-30K",desc:"ColorOS系统应用开发",skills:["Java","Kotlin","Android","MVVM","Jetpack","性能优化"],edu:"bachelor",tags:["硬件","稳定"]},
+  {id:19,title:"量化研究员",company:"幻方量化",industry:"金融科技",city:"杭州",level:"中级",salary:"40K-80K",desc:"量化策略研究与开发",skills:["Python","C++","机器学习","数学","统计","金融"],edu:"master",tags:["高薪","精英团队"]},
+  {id:20,title:"运维开发工程师",company:"B站",industry:"互联网",city:"上海",level:"校招",salary:"18K-25K",desc:"B站基础架构运维自动化",skills:["Python","Go","Linux","Ansible","Prometheus","Docker"],edu:"bachelor",tags:["年轻化","二次元"]},
+  {id:21,title:"C++开发工程师",company:"大疆",industry:"科技硬件",city:"深圳",level:"中级",salary:"30K-50K",desc:"无人机嵌入式系统开发",skills:["C++","Linux","RTOS","ARM","驱动开发","算法"],edu:"master",tags:["硬件","技术硬核"]},
+  {id:22,title:"运营专员",company:"拼多多",industry:"电商",city:"上海",level:"校招",salary:"12K-20K",desc:"拼多多用户增长运营",skills:["数据分析","Excel","SQL","活动策划","用户运营"],edu:"bachelor",tags:["增长快","节奏快"]},
+  {id:23,title:"前端架构师",company:"微软",industry:"科技软件",city:"北京",level:"高级",salary:"50K-80K",desc:"Microsoft 365 Web体验架构设计",skills:["React","TypeScript","Node.js","架构设计","性能优化","Webpack"],edu:"bachelor",tags:["外企","WLB","顶级"]},
+  {id:24,title:"数据科学家",company:"携程",industry:"旅游",city:"上海",level:"中级",salary:"30K-50K",desc:"携程推荐搜索算法优化",skills:["Python","机器学习","推荐系统","SQL","统计学","A/B测试"],edu:"master",tags:["旅游","数据"]},
+  {id:25,title:"项目管理",company:"中国平安",industry:"金融保险",city:"深圳",level:"初级",salary:"18K-28K",desc:"保险科技项目交付管理",skills:["项目管理","PMP","敏捷","Jira","沟通","风险管理"],edu:"bachelor",tags:["金融","大平台"]},
+  {id:26,title:"嵌入式软件工程师",company:"蔚来",industry:"新能源汽车",city:"上海",level:"中级",salary:"30K-50K",desc:"车载智能座舱系统开发",skills:["C","C++","Linux","RTOS","AutoSAR","CAN"],edu:"master",tags:["新能源","车载"]},
+  {id:27,title:"自然语言处理工程师",company:"科大讯飞",industry:"人工智能",city:"合肥",level:"初级",salary:"18K-30K",desc:"语音助手NLP模块研发",skills:["Python","NLP","BERT","PyTorch","文本处理","语言学"],edu:"master",tags:["AI语音","稳定"]},
+  {id:28,title:"增长产品经理",company:"SHEIN",industry:"电商",city:"广州",level:"中级",salary:"25K-45K",desc:"SHEIN全球用户增长策略",skills:["增长策略","A/B测试","数据分析","SQL","用户心理学","广告投放"],edu:"bachelor",tags:["出海","增长"]},
+  {id:29,title:"技术美术",company:"米哈游",industry:"游戏",city:"上海",level:"中级",salary:"30K-55K",desc:"原神画面渲染技术美术",skills:["Unity","Shader","HLSL","3DMax","Maya","美术基础"],edu:"bachelor",tags:["游戏","高薪"]},
+  {id:30,title:"软件测试工程师",company:"比亚迪",industry:"新能源汽车",city:"深圳",level:"校招",salary:"12K-20K",desc:"车载软件系统测试",skills:["测试用例","自动化","Python","Linux","CANoe","质量管理"],edu:"bachelor",tags:["新能源","稳定"]},
+  {id:31,title:"数据库管理员",company:"中兴通讯",industry:"通信",city:"深圳",level:"中级",salary:"25K-40K",desc:"核心网数据库运维与优化",skills:["MySQL","Oracle","数据库调优","Linux","Shell","备份恢复"],edu:"bachelor",tags:["核心","稳定"]},
+  {id:32,title:"视觉算法工程师",company:"旷视科技",industry:"人工智能",city:"北京",level:"中级",salary:"35K-60K",desc:"人脸识别与图像理解算法",skills:["Python","PyTorch","OpenCV","计算机视觉","深度学习","C++"],edu:"master",tags:["AI","技术深"]},
+  {id:33,title:"技术销售工程师",company:"深信服",industry:"网络安全",city:"广州",level:"初级",salary:"15K-25K",desc:"安全产品解决方案销售",skills:["网络技术","销售","沟通","PPT","招投标","安全基础"],edu:"bachelor",tags:["销售","提成"]},
+  {id:34,title:"推荐算法工程师",company:"知乎",industry:"互联网",city:"北京",level:"中级",salary:"35K-55K",desc:"知乎Feed流推荐算法优化",skills:["推荐系统","Python","机器学习","召回","排序","TensorFlow"],edu:"master",tags:["算法","内容"]},
+  {id:35,title:"云计算工程师",company:"AWS",industry:"科技软件",city:"北京",level:"中级",salary:"35K-60K",desc:"AWS解决方案架构支持",skills:["AWS","云计算","架构设计","Linux","Terraform","英语"],edu:"bachelor",tags:["外企","云原生"]},
+  {id:36,title:"游戏客户端开发",company:"腾讯光子",industry:"游戏",city:"深圳",level:"初级",salary:"18K-30K",desc:"和平精英客户端功能开发",skills:["C++","Unity","UE4","3D数学","Lua","性能优化"],edu:"bachelor",tags:["游戏","大厂"]},
+  {id:37,title:"数据分析师-零售",company:"沃尔玛",industry:"零售",city:"深圳",level:"初级",salary:"15K-25K",desc:"供应链数据分析",skills:["SQL","Python","Excel","PowerBI","供应链","统计学"],edu:"bachelor",tags:["外企","零售"]},
+  {id:38,title:"后台开发工程师",company:"腾讯云",industry:"互联网",city:"深圳",level:"初级",salary:"22K-38K",desc:"腾讯云Serverless平台开发",skills:["Go","C++","Linux","分布式","Docker","Kubernetes"],edu:"bachelor",tags:["云","大厂"]},
+  {id:39,title:"客户端安全工程师",company:"360",industry:"网络安全",city:"北京",level:"中级",salary:"25K-45K",desc:"安全卫士产品安全能力建设",skills:["C++","逆向工程","Windows安全","汇编","漏洞挖掘","Python"],edu:"bachelor",tags:["安全","硬核"]},
+  {id:40,title:"用户研究员",company:"快手",industry:"互联网",city:"北京",level:"校招",salary:"15K-25K",desc:"快手用户行为与需求研究",skills:["用户研究","访谈","问卷","数据分析","SPSS","人类学"],edu:"master",tags:["研究","用户"]},
+  {id:41,title:"AR/VR开发工程师",company:"PICO",industry:"科技硬件",city:"北京",level:"中级",salary:"30K-55K",desc:"PICO VR应用生态开发",skills:["Unity","C#","3D","VR","OpenXR","图形学"],edu:"bachelor",tags:["XR","前沿"]},
+  {id:42,title:"风控算法工程师",company:"度小满",industry:"金融科技",city:"北京",level:"中级",salary:"35K-60K",desc:"信贷风控模型研发",skills:["Python","机器学习","风控建模","SQL","评分卡","图算法"],edu:"master",tags:["金融","算法"]},
+  {id:43,title:"音视频开发工程师",company:"声网",industry:"通信",city:"上海",level:"中级",salary:"30K-50K",desc:"实时音视频SDK开发",skills:["C++","WebRTC","音视频编解码","网络协议","FFmpeg","Linux"],edu:"bachelor",tags:["RTC","专精"]},
+  {id:44,title:"HRBP",company:"吉利汽车",industry:"汽车制造",city:"杭州",level:"初级",salary:"15K-25K",desc:"研发团队人力资源管理",skills:["HR","招聘","组织发展","劳动法","沟通","Excel"],edu:"bachelor",tags:["汽车","稳定"]},
+  {id:45,title:"供应链分析师",company:"联想",industry:"科技硬件",city:"深圳",level:"校招",salary:"12K-20K",desc:"全球供应链数据分析优化",skills:["SQL","Excel","Python","供应链管理","SAP","英语"],edu:"bachelor",tags:["全球","硬件"]},
+  {id:46,title:"编译器开发工程师",company:"华为海思",industry:"半导体",city:"上海",level:"中级",salary:"35K-60K",desc:"麒麟芯片编译器优化",skills:["C++","LLVM","编译器原理","汇编","计算机体系结构","Python"],edu:"master",tags:["底层","硬核"]},
+  {id:47,title:"电商运营",company:"淘宝",industry:"电商",city:"杭州",level:"校招",salary:"12K-20K",desc:"淘宝店铺运营与数据分析",skills:["电商运营","数据分析","Excel","营销","文案","PS"],edu:"bachelor",tags:["电商","大平台"]},
+  {id:48,title:"机器学习平台工程师",company:"第四范式",industry:"人工智能",city:"北京",level:"中级",salary:"30K-50K",desc:"AutoML平台后端开发",skills:["Python","Go","Kubernetes","机器学习","分布式","Docker"],edu:"master",tags:["AI平台","技术"]},
+  {id:49,title:"新媒体运营",company:"新东方",industry:"教育",city:"北京",level:"校招",salary:"10K-18K",desc:"短视频内容策划与账号运营",skills:["短视频","内容策划","剪辑","文案","数据分析","平台运营"],edu:"bachelor",tags:["教育","内容"]},
+  {id:50,title:"AI应用工程师",company:"智谱AI",industry:"人工智能",city:"北京",level:"初级",salary:"25K-45K",desc:"大模型应用开发与Prompt工程",skills:["Python","LLM","Prompt Engineering","API开发","LangChain","向量数据库"],edu:"bachelor",tags:["大模型","风口"]},
+];
+
+// ── STATE ────────────────────────────────────────
+let profile = { name:"", education:"", school:"", major:"", gradYear:"", skills:[], languages:[], desiredRole:"", desiredIndustry:"", desiredCity:"", desiredSalary:"", resumeText:"" };
+let matchResults = [];
+let currentOptimizeJob = null;
+
+// ── INIT ─────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Nav tabs
+  document.querySelectorAll('#nav button').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  // Skill tag input
+  setupTagsInput('skillsInput', 'skillInput', 'skills');
+  setupTagsInput('langInput', 'langInputField', 'languages');
+  // Populate job filters
+  populateFilters();
+  renderJobs();
+  // Load saved profile
+  loadProfile();
+});
+
+function switchTab(tab) {
+  document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
+  document.querySelector(`#nav button[data-tab="${tab}"]`).classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  if (tab === 'jobs') { renderJobs(); }
+  if (tab === 'match' && matchResults.length > 0) { renderMatchResults(); }
+}
+
+function setupTagsInput(containerId, inputId, field) {
+  const container = document.getElementById(containerId);
+  const input = document.getElementById(inputId);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && input.value.trim()) {
+      e.preventDefault();
+      addTag(container, field, input.value.trim());
+      input.value = '';
+    }
+    if (e.key === 'Backspace' && !input.value && profile[field].length > 0) {
+      profile[field].pop();
+      refreshTags(container, field);
+    }
+  });
+  container.addEventListener('click', () => input.focus());
+}
+
+function addTag(container, field, text) {
+  if (profile[field].includes(text)) return;
+  profile[field].push(text);
+  refreshTags(container, field);
+}
+
+function refreshTags(container, field) {
+  const input = container.querySelector('input');
+  const existing = container.querySelectorAll('.tag');
+  existing.forEach(el => el.remove());
+  profile[field].forEach((t, i) => {
+    const span = document.createElement('span');
+    span.className = 'tag';
+    span.innerHTML = `${t} <span class="remove" onclick="event.stopPropagation();removeTag('${field}',${i})">&times;</span>`;
+    container.insertBefore(span, input);
+  });
+}
+
+function removeTag(field, index) {
+  profile[field].splice(index, 1);
+  if (field === 'skills') refreshTags(document.getElementById('skillsInput'), 'skills');
+  else refreshTags(document.getElementById('langInput'), 'languages');
+}
+
+// ── PROFILE ──────────────────────────────────────
+function saveProfile() {
+  profile.name = document.getElementById('name').value;
+  profile.education = document.getElementById('education').value;
+  profile.school = document.getElementById('school').value;
+  profile.major = document.getElementById('major').value;
+  profile.gradYear = document.getElementById('gradYear').value;
+  profile.desiredRole = document.getElementById('desiredRole').value;
+  profile.desiredIndustry = document.getElementById('desiredIndustry').value;
+  profile.desiredCity = document.getElementById('desiredCity').value;
+  profile.desiredSalary = document.getElementById('desiredSalary').value;
+  profile.resumeText = document.getElementById('resumeText').value;
+  localStorage.setItem('profile', JSON.stringify(profile));
+  document.getElementById('profileSaved').style.display = 'inline';
+  setTimeout(() => document.getElementById('profileSaved').style.display = 'none', 2000);
+}
+
+function loadProfile() {
+  const saved = localStorage.getItem('profile');
+  if (!saved) return;
+  profile = JSON.parse(saved);
+  document.getElementById('name').value = profile.name || '';
+  document.getElementById('education').value = profile.education || '';
+  document.getElementById('school').value = profile.school || '';
+  document.getElementById('major').value = profile.major || '';
+  document.getElementById('gradYear').value = profile.gradYear || '';
+  document.getElementById('desiredRole').value = profile.desiredRole || '';
+  document.getElementById('desiredIndustry').value = profile.desiredIndustry || '';
+  document.getElementById('desiredCity').value = profile.desiredCity || '';
+  document.getElementById('desiredSalary').value = profile.desiredSalary || '';
+  document.getElementById('resumeText').value = profile.resumeText || '';
+  refreshTags(document.getElementById('skillsInput'), 'skills');
+  refreshTags(document.getElementById('langInput'), 'languages');
+}
+
+// ── JOBS ─────────────────────────────────────────
+function populateFilters() {
+  const industries = [...new Set(JOBS.map(j => j.industry))];
+  const cities = [...new Set(JOBS.map(j => j.city))];
+  const iSel = document.getElementById('jobIndustry');
+  const cSel = document.getElementById('jobCity');
+  industries.forEach(ind => { const o = document.createElement('option'); o.value = ind; o.textContent = ind; iSel.appendChild(o); });
+  cities.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; cSel.appendChild(o); });
+}
+
+function filterJobs() {
+  const search = document.getElementById('jobSearch').value.toLowerCase();
+  const industry = document.getElementById('jobIndustry').value;
+  const city = document.getElementById('jobCity').value;
+  const level = document.getElementById('jobLevel').value;
+  let filtered = JOBS;
+  if (search) filtered = filtered.filter(j => j.title.toLowerCase().includes(search) || j.company.toLowerCase().includes(search) || j.skills.some(s => s.toLowerCase().includes(search)));
+  if (industry) filtered = filtered.filter(j => j.industry === industry);
+  if (city) filtered = filtered.filter(j => j.city === city);
+  if (level) filtered = filtered.filter(j => j.level === level);
+  document.getElementById('jobCount').textContent = filtered.length;
+  renderJobList(filtered);
+}
+
+function renderJobs() { filterJobs(); }
+
+function renderJobList(jobs) {
+  const container = document.getElementById('jobList');
+  container.innerHTML = jobs.map(j => `
+    <div class="job-card" onclick="selectJobForOptimize(${j.id})">
+      <div class="job-title">${j.title}</div>
+      <div class="job-company">${j.company} · ${j.city}</div>
+      <div class="job-meta">
+        <span>${j.industry}</span><span>${j.level}</span><span>${j.salary}</span>
+        ${j.tags.map(t => `<span>${t}</span>`).join('')}
+      </div>
+      <div style="font-size:13px;color:var(--text-secondary);margin-top:6px">${j.desc}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">
+        ${j.skills.map(s => `<span style="font-size:11px;padding:1px 6px;background:#f0fdf4;color:var(--success);border-radius:3px">${s}</span>`).join('')}
+      </div>
+      ${matchResults.length > 0 ? getMatchBadge(j.id) : ''}
+    </div>
+  `).join('');
+}
+
+function getMatchBadge(jobId) {
+  const mr = matchResults.find(m => m.job.id === jobId);
+  if (!mr) return '';
+  const cls = mr.score >= 75 ? 'match-high' : mr.score >= 50 ? 'match-medium' : 'match-low';
+  return `<div class="match-badge ${cls}">匹配度 ${mr.score}%</div>`;
+}
+
+function selectJobForOptimize(jobId) {
+  const job = JOBS.find(j => j.id === jobId);
+  if (!job) return;
+  if (profile.skills.length === 0) {
+    profile = { ...profile, ...JSON.parse(localStorage.getItem('profile') || '{}') };
+    if (profile.skills.length === 0) {
+      alert('请先在「我的档案」中填写技能信息');
+      return;
+    }
+  }
+  currentOptimizeJob = job;
+  runOptimize(job);
+}
+
+// ── MATCHING ENGINE ──────────────────────────────
+function runMatch() {
+  loadProfile();
+  if (profile.skills.length === 0) {
+    alert('请先在「我的档案」中填写至少一项技能');
+    switchTab('profile');
+    return;
+  }
+  matchResults = JOBS.map(job => {
+    const scoreBreakdown = calculateMatch(job, profile);
+    return { job, ...scoreBreakdown };
+  }).sort((a, b) => b.score - a.score);
+  document.getElementById('matchEmpty').style.display = 'none';
+  document.getElementById('matchResults').style.display = 'block';
+  renderMatchResults();
+  switchTab('match');
+}
+
+function calculateMatch(job, profile) {
+  let skillScore = 0, eduScore = 0, industryScore = 0, roleScore = 0, cityScore = 0, levelScore = 0;
+  // Skill match (40%)
+  const userSkillsLower = profile.skills.map(s => s.toLowerCase());
+  const jobSkillsLower = job.skills.map(s => s.toLowerCase());
+  let matchedSkills = 0;
+  jobSkillsLower.forEach(s => {
+    if (userSkillsLower.some(us => us.includes(s) || s.includes(us))) matchedSkills++;
+    else {
+      // Fuzzy: check resume text
+      if (profile.resumeText.toLowerCase().includes(s)) matchedSkills += 0.5;
+    }
+  });
+  skillScore = jobSkillsLower.length > 0 ? (matchedSkills / jobSkillsLower.length) * 100 : 50;
+  // Education match (15%)
+  const eduLevels = {college:1, bachelor:2, master:3, phd:4};
+  const jobEdu = eduLevels[job.edu] || 2;
+  const userEdu = eduLevels[profile.education] || 1;
+  eduScore = userEdu >= jobEdu ? 100 : (userEdu / jobEdu) * 70 + 30;
+  // Industry match (10%)
+  if (profile.desiredIndustry && job.industry.includes(profile.desiredIndustry)) industryScore = 100;
+  else if (profile.desiredIndustry) industryScore = 30;
+  else industryScore = 60;
+  // Role match (10%)
+  if (profile.desiredRole && job.title.includes(profile.desiredRole)) roleScore = 100;
+  else if (profile.desiredRole) {
+    const roleWords = profile.desiredRole.replace(/工程师|开发/g,'').split('');
+    const match = roleWords.filter(w => job.title.includes(w)).length;
+    roleScore = Math.min(100, match / roleWords.length * 80 + 20);
+  } else roleScore = 60;
+  // City match (5%)
+  if (profile.desiredCity && job.city === profile.desiredCity) cityScore = 100;
+  else if (profile.desiredCity) cityScore = 40;
+  else cityScore = 60;
+  // Level match (20%)
+  const levels = {校招:1, 初级:2, 中级:3, 高级:4};
+  const jobLvl = job.level || '初级';
+  levelScore = jobLvl === '校招' ? 100 : jobLvl === '初级' ? 90 : jobLvl === '中级' ? 60 : 40;
+  // Weighted total
+  const score = Math.round(skillScore * 0.40 + eduScore * 0.15 + industryScore * 0.10 + roleScore * 0.10 + cityScore * 0.05 + levelScore * 0.20);
+  return {
+    score: Math.min(100, Math.max(0, score)),
+    skillScore: Math.round(skillScore),
+    eduScore: Math.round(eduScore),
+    industryScore: Math.round(industryScore),
+    roleScore: Math.round(roleScore),
+    cityScore: Math.round(cityScore),
+    levelScore: Math.round(levelScore),
+    matchedSkills: job.skills.filter(s => userSkillsLower.some(us => us.includes(s.toLowerCase()) || s.toLowerCase().includes(us))),
+    missingSkills: job.skills.filter(s => !userSkillsLower.some(us => us.includes(s.toLowerCase()) || s.toLowerCase().includes(us)))
+  };
+}
+
+function renderMatchResults() {
+  // Overview stats
+  const avgScore = Math.round(matchResults.reduce((s,m) => s+m.score,0) / matchResults.length);
+  const topMatches = matchResults.filter(m => m.score >= 70).length;
+  document.getElementById('matchOverview').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+      <div class="card" style="text-align:center;padding:20px">
+        <div style="font-size:36px;font-weight:700;color:var(--primary)">${avgScore}%</div>
+        <div style="font-size:13px;color:var(--text-secondary)">平均匹配度</div>
+      </div>
+      <div class="card" style="text-align:center;padding:20px">
+        <div style="font-size:36px;font-weight:700;color:var(--success)">${topMatches}</div>
+        <div style="font-size:13px;color:var(--text-secondary)">高匹配岗位（≥70%）</div>
+      </div>
+      <div class="card" style="text-align:center;padding:20px">
+        <div style="font-size:36px;font-weight:700;color:var(--warning)">${JOBS.length}</div>
+        <div style="font-size:13px;color:var(--text-secondary)">岗位总数</div>
+      </div>
+      <div class="card" style="text-align:center;padding:20px">
+        <div style="font-size:36px;font-weight:700;color:var(--primary)">${matchResults[0]?.job.title || '-'}</div>
+        <div style="font-size:13px;color:var(--text-secondary)">最佳匹配岗位</div>
+      </div>
+    </div>
+  `;
+  // Ranking
+  document.getElementById('matchRanking').innerHTML = matchResults.slice(0, 15).map((mr, i) => `
+    <div class="job-card" style="display:flex;align-items:center;gap:16px;cursor:pointer" onclick="selectJobForOptimize(${mr.job.id})">
+      <div style="font-size:18px;font-weight:700;color:var(--text-secondary);min-width:24px">${i+1}</div>
+      <div class="match-score-ring">
+        <svg width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="none" stroke="#e5e7eb" stroke-width="6"/><circle cx="30" cy="30" r="26" fill="none" stroke="${mr.score>=75?'#16a34a':mr.score>=50?'#f59e0b':'#dc2626'}" stroke-width="6" stroke-dasharray="${mr.score/100*163.36} 163.36" stroke-linecap="round"/></svg>
+        <div class="score-value" style="font-size:16px">${mr.score}%</div>
+      </div>
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:15px">${mr.job.title}</div>
+        <div style="font-size:13px;color:var(--text-secondary)">${mr.job.company} · ${mr.job.city} · ${mr.job.salary}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+          ${mr.missingSkills.map(s => `<span style="font-size:11px;padding:1px 6px;background:#fef2f2;color:#dc2626;border-radius:3px" title="缺失技能">⚠ ${s}</span>`).join('')}
+          ${mr.matchedSkills.map(s => `<span style="font-size:11px;padding:1px 6px;background:#dcfce7;color:#16a34a;border-radius:3px">✓ ${s}</span>`).join('')}
+        </div>
+      </div>
+      <div>
+        <div style="font-size:13px;color:var(--text-secondary)">技能匹配</div>
+        <div class="skill-bar" style="width:100px"><div class="bar-track"><div class="bar-fill ${mr.skillScore>=70?'high':mr.skillScore>=40?'medium':'low'}" style="width:${mr.skillScore}%"></div></div></div>
+        <div style="font-size:12px;text-align:right;color:var(--text-secondary)">${mr.skillScore}%</div>
+      </div>
+      <button class="btn btn-outline" onclick="event.stopPropagation();selectJobForOptimize(${mr.job.id})">优化建议 →</button>
+    </div>
+  `).join('');
+  // Update job list badges
+  renderJobs();
+}
+
+// ── RESUME OPTIMIZER ─────────────────────────────
+function runOptimize(job) {
+  const mr = matchResults.find(m => m.job.id === job.id);
+  if (!mr) {
+    // Calculate on the fly
+    matchResults = JOBS.map(j => {
+      const sb = calculateMatch(j, profile);
+      return { job: j, ...sb };
+    }).sort((a, b) => b.score - a.score);
+  }
+  const matched = mr || matchResults.find(m => m.job.id === job.id);
+  if (!matched) return;
+  currentOptimizeJob = job;
+  document.getElementById('optimizeEmpty').style.display = 'none';
+  document.getElementById('optimizeContent').style.display = 'block';
+  // Header
+  document.getElementById('optimizeHeader').innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px">
+      <div class="match-score-ring">
+        <svg width="70" height="70" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="none" stroke="#e5e7eb" stroke-width="6"/><circle cx="30" cy="30" r="26" fill="none" stroke="${matched.score>=75?'#16a34a':matched.score>=50?'#f59e0b':'#dc2626'}" stroke-width="6" stroke-dasharray="${matched.score/100*163.36} 163.36" stroke-linecap="round"/></svg>
+        <div class="score-value" style="font-size:20px">${matched.score}%</div>
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:18px">${job.title}</div>
+        <div style="color:var(--text-secondary)">${job.company} · ${job.city} · ${job.salary}</div>
+        <div style="font-size:13px;color:var(--text-secondary);margin-top:4px">${job.desc}</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:16px;font-size:12px;text-align:center">
+      ${['技能','学历','行业','职位','城市','级别'].map((label, i) => {
+        const key = ['skillScore','eduScore','industryScore','roleScore','cityScore','levelScore'][i];
+        return `<div><div style="font-weight:600">${label}</div><div style="font-size:13px;color:${matched[key]>=70?'var(--success)':matched[key]>=40?'var(--warning)':'var(--danger)'}">${matched[key]}%</div></div>`;
+      }).join('')}
+    </div>
+  `;
+  // Skill gap
+  document.getElementById('skillGapSection').innerHTML = `
+    <div class="card-header">技能差距分析</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div>
+        <div style="font-weight:600;color:var(--success);margin-bottom:8px">✓ 已匹配技能 (${matched.matchedSkills.length})</div>
+        ${matched.matchedSkills.map(s => `<div style="padding:4px 8px;background:#dcfce7;border-radius:4px;margin-bottom:4px;font-size:13px">✓ ${s}</div>`).join('')}
+      </div>
+      <div>
+        <div style="font-weight:600;color:var(--danger);margin-bottom:8px">⚠ 缺失技能 (${matched.missingSkills.length})</div>
+        ${matched.missingSkills.map(s => `<div style="padding:4px 8px;background:#fef2f2;border-radius:4px;margin-bottom:4px;font-size:13px">✗ ${s} ${getSkillPriority(s, job.level)}</div>`).join('')}
+      </div>
+    </div>
+  `;
+  // Resume tips
+  const tips = generateResumeTips(matched, job, profile);
+  document.getElementById('resumeTipsSection').innerHTML = `
+    <div class="card-header">简历优化建议</div>
+    ${tips.map(t => `<div class="insight-box ${t.type}">${t.icon} ${t.text}</div>`).join('')}
+  `;
+  // Keywords
+  document.getElementById('keywordSection').innerHTML = `
+    <div class="card-header">关键词优化</div>
+    <p style="font-size:14px;color:var(--text-secondary);margin-bottom:12px">以下关键词建议嵌入简历以提升ATS系统（简历筛选）通过率：</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      ${generateKeywords(job, matched.missingSkills).map(k => `<span style="padding:6px 14px;background:var(--primary-light);border-radius:20px;font-size:13px;font-weight:500">${k}</span>`).join('')}
+    </div>
+  `;
+  switchTab('optimize');
+}
+
+function getSkillPriority(skill, level) {
+  const core = ['Python','Java','JavaScript','React','Vue','SQL','Go','C++','TypeScript'];
+  if (core.some(c => skill.toLowerCase().includes(c.toLowerCase()))) return '<span style="color:#dc2626;font-size:11px">（核心技能，建议优先学习）</span>';
+  if (level === '校招') return '<span style="color:#ea580c;font-size:11px">（校招加分项）</span>';
+  return '';
+}
+
+function generateResumeTips(matched, job, profile) {
+  const tips = [];
+  if (matched.skillScore < 70) {
+    tips.push({type:'warn', icon:'⚠️', text:`技能匹配度仅 ${matched.skillScore}%，建议重点补充：${matched.missingSkills.slice(0,3).join('、')}。可通过在线课程、项目实战快速提升。`});
+  }
+  if (matched.missingSkills.length > 0) {
+    tips.push({type:'tip', icon:'💡', text:`该岗位要求 ${job.skills.length} 项核心技能，你已具备 ${matched.matchedSkills.length} 项。缺失技能可在简历中用"了解/学习中的 X 技术"间接体现。`});
+  }
+  if (profile.resumeText && profile.resumeText.length < 100) {
+    tips.push({type:'warn', icon:'📝', text:'简历描述过于简略。建议每个项目经历使用 STAR 法则（情境-任务-行动-结果）展开，包含量化成果。'});
+  }
+  if (!profile.resumeText.includes(job.company) && !profile.resumeText.includes(job.title)) {
+    tips.push({type:'tip', icon:'🎯', text:`简历中未体现对 ${job.company} ${job.title} 岗位的针对性描述。建议在自我评价中融入对该岗位的理解和热情。`});
+  }
+  // Add job-specific tips
+  if (job.skills.some(s => s.includes('Python'))) tips.push({type:'tip', icon:'🐍', text:'Python 是该岗位核心技能。建议简历中至少包含 2 个 Python 项目经历，体现数据处理或自动化能力。'});
+  if (job.level === '校招') tips.push({type:'good', icon:'🌟', text:'校招岗位更看重基础扎实程度和学习潜力。建议突出 GPA（如 >3.5）、竞赛获奖、开源贡献等亮点。'});
+  if (job.tags.includes('大厂')) tips.push({type:'tip', icon:'🏢', text:'大厂面试通常包含算法环节。建议准备 LeetCode 中等难度题目，简历中可提及算法竞赛经历。'});
+  tips.push({type:'good', icon:'✓', text:'建议将简历控制在 1 页以内，使用清晰的层次结构，确保 ATS 系统能正确解析。PDF 格式优于 Word。'});
+  return tips;
+}
+
+function generateKeywords(job, missingSkills) {
+  const keywords = [...job.skills];
+  keywords.push(job.title);
+  keywords.push(job.company);
+  if (job.industry) keywords.push(job.industry + '经验');
+  if (job.level === '校招') keywords.push('应届生', '实习经历', '项目经验');
+  else keywords.push('工作经验', '团队协作', '项目交付');
+  if (job.city) keywords.push(job.city + '工作');
+  // Add action verbs
+  keywords.push('负责', '主导', '优化', '提升', '实现');
+  return [...new Set(keywords)].slice(0, 20);
+}
+</script>
+</body>
+</html>
